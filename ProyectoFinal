@@ -1,0 +1,249 @@
+#include <iostream>
+#include <vector>
+#include <chrono> // Tiempo de ejecucion
+#include <algorithm> 
+#include <limits> // Entradas erroneas
+
+using namespace std;
+
+/*Comparacion por orden*/
+bool comparar(int a, int b, bool ascendente)
+{
+    if(ascendente)
+        return a < b;
+    else
+        return a > b;
+}
+
+/*Calcular complejidad max*/
+int calcularProfundidadMax(int n)
+{
+    int logaritmo = 0;
+
+    while(n > 1)
+    {
+        n /= 2;
+        logaritmo++;
+    }
+
+    return 2 + logaritmo;
+}
+
+/*Insertion Sort*/
+void insercionSort(vector<int>& v, int inicio, int fin, bool ascendente)
+{
+    for(int i = inicio + 1; i <= fin; i++)
+    {
+        int clave = v[i];
+        int j = i - 1;
+
+        while(j >= inicio && comparar(clave, v[j], ascendente))
+        {
+            v[j + 1] = v[j];
+            j--;
+        }
+
+        v[j + 1] = clave;
+    }
+}
+
+/*Mediana de tres*/
+int medianaDeTres(vector<int>& v, int inicio, int fin, bool ascendente)
+{
+    int medio = inicio + (fin - inicio) / 2; 
+
+    if(comparar(v[medio], v[inicio], ascendente))
+        swap(v[inicio], v[medio]);
+
+    if(comparar(v[fin], v[inicio], ascendente))
+        swap(v[inicio], v[fin]);
+
+    if(comparar(v[fin], v[medio], ascendente))
+        swap(v[medio], v[fin]);
+
+    return medio;
+}
+
+/*Particionar el arreglo*/
+int particionar(vector<int>& v, int inicio, int fin, bool ascendente)
+{
+    int pivote = v[fin];
+    int i = inicio - 1;
+
+    for(int j = inicio; j < fin; j++)
+    {
+        if(comparar(v[j], pivote, ascendente))
+        {
+            i++;
+            swap(v[i], v[j]);
+        }
+    }
+
+    swap(v[i + 1], v[fin]);
+
+    return i + 1;
+}
+
+/*Heapify*/
+void heapify(vector<int>& v, int n, int i, int offset, bool ascendente)
+{
+    int extremo = i;
+    int izq = 2 * i + 1;
+    int der = 2 * i + 2;
+
+    if(ascendente)
+    {
+        if(izq < n && v[offset + izq] > v[offset + extremo])
+            extremo = izq;
+
+        if(der < n && v[offset + der] > v[offset + extremo])
+            extremo = der;
+    }
+    else
+    {
+        if(izq < n && v[offset + izq] < v[offset + extremo])
+            extremo = izq;
+
+        if(der < n && v[offset + der] < v[offset + extremo])
+            extremo = der;
+    }
+
+    if(extremo != i)
+    {
+        swap(v[offset + i], v[offset + extremo]);
+        heapify(v, n, extremo, offset, ascendente);
+    }
+}
+
+/*HeapSort*/
+void heapSort(vector<int>& v, int inicio, int fin, bool ascendente)
+{
+    int n = fin - inicio + 1;
+
+    for(int i = n / 2 - 1; i >= 0; i--)
+        heapify(v, n, i, inicio, ascendente);
+
+    for(int i = n - 1; i > 0; i--)
+    {
+        swap(v[inicio], v[inicio + i]);
+        heapify(v, i, 0, inicio, ascendente);
+    }
+}
+
+/*QuickSort hibrido*/
+void quickSortHibrido(vector<int>& v, int inicio, int fin, int profundidad, int maxProfundidad, bool ascendente)
+{
+    if(inicio >= fin)
+        return;
+
+    int tamano = fin - inicio + 1;
+
+    /*Condicion 1 -- Subarreglos pequenos usan Insercion (< 20 elementos)*/
+    if(tamano < 20)
+    {
+        insercionSort(v, inicio, fin, ascendente);
+        return;
+    }
+
+    /*Condicion 2 -- Exceso de profundidad cambia a HeapSort, asi no O(n^2)*/
+    if(profundidad > maxProfundidad)
+    {
+        heapSort(v, inicio, fin, ascendente);
+        return;
+    }
+
+    /*Mediana De Tres para elegir el pivote*/
+    int indicePivote = medianaDeTres(v, inicio, fin, ascendente);
+
+    swap(v[indicePivote], v[fin]);
+
+    int p = particionar(v, inicio, fin, ascendente);
+
+    /*Recursiones aumentando el nivel de profundidad*/
+    quickSortHibrido(v, inicio, p - 1, profundidad + 1, maxProfundidad, ascendente);
+    quickSortHibrido(v, p + 1, fin, profundidad + 1, maxProfundidad, ascendente);
+}
+
+void mostrarVector(const vector<int>& v)
+{
+    for(int x : v)
+        cout << x << " ";
+
+    cout << endl;
+}
+
+int main()
+{
+    int n;
+
+    cout << "--- ORDENAMIENTO HIBRIDO (INTROSORT) ---" << endl;
+    cout << "Cantidad de elementos: ";
+
+    //Validar letra o error
+    while (!(cin >> n)) {
+        cout << "Entrada invalida. Ingrese un numero: ";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+
+    if (n <= 1) {
+        cout << endl << "El arreglo ya esta ordenado o vacio. No se requiere operacion." << endl;
+        system("pause"); 
+        return 0;
+    }
+
+    vector<int> datos(n);
+
+    cout << "Ingrese los elementos (separados por espacio o enter):" << endl;
+
+    for(int i = 0; i < n; i++)
+    {
+        while (!(cin >> datos[i])) {
+            cout << "Entrada invalida. Ingrese un numero para la posicion " << i + 1 << ": ";
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        }
+    }
+
+    int opcion;
+    cout << endl << "1. Ascendente" << endl;
+    cout << "2. Descendente" << endl;
+    cout << "Opcion: ";
+    
+    while (!(cin >> opcion)) {
+        cout << "Entrada invalida. Ingrese 1 o 2: ";
+        cin.clear();
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+
+    bool ascendente = (opcion == 1);
+
+    cout << endl << "Arreglo original:" << endl;
+    if (n <= 50) mostrarVector(datos); 
+    else cout << "[Arreglo muy grande para mostrarse en pantalla]" << endl;
+
+    int n_size = static_cast<int>(datos.size());
+    int maxProfundidad = calcularProfundidadMax(n_size);
+
+    auto tiempoInicio = chrono::high_resolution_clock::now();
+
+    quickSortHibrido(datos, 0, n_size - 1, 0, maxProfundidad, ascendente);
+
+    auto tiempoFin = chrono::high_resolution_clock::now();
+
+    chrono::duration<double, std::milli> duracion = tiempoFin - tiempoInicio;
+
+    cout << endl << "Arreglo ordenado:" << endl;
+    if (n <= 50) mostrarVector(datos);
+    else cout << "[Arreglo muy grande para mostrarse en pantalla]" << endl;
+
+    cout << endl << "=========================================" << endl;
+    cout << "Tiempo de ejecucion: " << duracion.count() << " ms" << endl;
+    cout << "Profundidad maxima permitida: " << maxProfundidad << " niveles" << endl;
+    cout << "=========================================" << endl;
+
+    cout << endl;
+    system("pause"); 
+
+    return 0;
+}
